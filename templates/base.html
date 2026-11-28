@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f1">
+  <meta name="description" content="A practical daily air-quality co-pilot for your family.">
+  <title>{{ page_title }} | AeroGuard AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</head>
+<body data-page="{{ active_page }}">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="AeroGuard AI home">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="38" height="38">
+        <span>AeroGuard<span class="brand-light"> AI</span></span>
+      </a>
+      <div class="sidebar-rule"></div>
+      <p class="nav-label">YOUR AIRSPACE</p>
+      <nav class="sidebar-nav" aria-label="Dashboard sections">
+        <a class="nav-link {{ 'active' if active_page == 'today' else '' }}" href="{{ url_for('index') }}" {% if active_page == 'today' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">◉</span> Today</a>
+        <a class="nav-link {{ 'active' if active_page == 'planner' else '' }}" href="{{ url_for('planner') }}" {% if active_page == 'planner' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">◷</span> Planner</a>
+        <a class="nav-link {{ 'active' if active_page == 'home-air' else '' }}" href="{{ url_for('home_air') }}" {% if active_page == 'home-air' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">⌂</span> Home air</a>
+        <a class="nav-link {{ 'active' if active_page == 'impact' else '' }}" href="{{ url_for('impact') }}" {% if active_page == 'impact' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">↗</span> Impact</a>
+        <a class="nav-link {{ 'active' if active_page == 'community' else '' }}" href="{{ url_for('community') }}" {% if active_page == 'community' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">◎</span> Community</a>
+        <a class="nav-link {{ 'active' if active_page == 'assistant' else '' }}" href="{{ url_for('assistant') }}" {% if active_page == 'assistant' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">✳</span> Ask AI</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note">
+          <span class="note-mark" aria-hidden="true">✳</span>
+          <p>Small changes add up.<br><strong>Start with what fits.</strong></p>
+        </div>
+        <span class="sidebar-version">A FAMILY AIR COMPANION</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="today-label">YOUR DAILY BRIEFING</p>
+          <h1>{{ page_title }}</h1>
+          <p class="page-intro">{% if active_page == 'today' %}A calm, practical starting point for your family's day.{% elif active_page == 'planner' %}A routine shaped around today's reading and the people in your home.{% elif active_page == 'home-air' %}Practical indoor steps for the rooms your family uses every day.{% elif active_page == 'impact' %}Try a commute change and see an illustrative monthly estimate update instantly.{% elif active_page == 'community' %}Share a useful local alert or rally neighbors around a practical action.{% else %}Ask about your routine, indoor air, or today's conditions.{% endif %}</p>
+        </div>
+        <div class="topbar-tools">
+          <form id="location-form" class="global-location-form">
+            <label class="visually-hidden" for="location-input">City or postal code for air quality</label>
+            <span class="pin-icon" aria-hidden="true">⌖</span>
+            <input id="location-input" name="location" placeholder="Set your city" maxlength="100" autocomplete="address-level2" required>
+            <button type="submit" class="icon-button" aria-label="Update air quality" title="Update air quality"><span aria-hidden="true">→</span></button>
+          </form>
+          <div class="topbar-status" id="global-air-status" role="status"><span class="status-dot"></span><span id="global-air-label">Set a city for live AQI</span></div>
+        </div>
+      </header>
+
+      {% if active_page == 'today' %}
+      <section class="dashboard-grid" id="overview" aria-label="Today's air quality">
+        <article class="air-card">
+          <div class="section-heading">
+            <div><p class="eyebrow eyebrow-light">LIVE CONDITIONS</p><h2>Air around you</h2></div>
+            <span class="live-tag"><span></span> LIVE</span>
+          </div>
+          <div id="aqi-reading" class="aqi-reading" hidden>
+            <div class="aqi-number-wrap"><span id="aqi-number" class="aqi-number">--</span><span class="aqi-scale">US AQI</span></div>
+            <div class="aqi-description"><span id="aqi-category" class="aqi-category">--</span><span id="aqi-location" class="aqi-location"></span></div>
+          </div>
+          <div class="pollutant-row" id="pollutant-row" hidden>
+            <div><span class="pollutant-label">PM2.5</span><strong id="pm25-value">--</strong><small>µg/m³</small></div>
+            <div><span class="pollutant-label">PM10</span><strong id="pm10-value">--</strong><small>µg/m³</small></div>
+            <div><span class="pollutant-label">DATA FROM</span><strong id="aqi-source" class="source-value">--</strong></div>
+          </div>
+          <div class="air-bottom"><span>Health guidance is general, not a diagnosis.</span><a href="{{ url_for('home_air') }}">What to do <span aria-hidden="true">↗</span></a></div>
+        </article>
+
+        <article class="brief-card">
+          <div class="brief-topline"><span class="sun-mark" aria-hidden="true">✳</span><span class="eyebrow">A CALMER KIND OF FORECAST</span></div>
+          <h2>Know your air.<br><span>Choose your day.</span></h2>
+          <p>One clear reading, a few useful steps, and a plan shaped around the people who matter most.</p>
+          <div class="brief-illustration" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="illustration-sun"></span><span class="hill hill-back"></span><span class="hill hill-front"></span></div>
+          <div class="brief-caption"><span>01</span><span>BETTER INFORMED, NOT ALARMED</span></div>
+        </article>
+      </section>
+      <section class="section-block">
+        <div class="section-title-row"><div><p class="eyebrow">YOUR AIRSPACE</p><h2>Choose where to begin</h2></div><span class="section-index">CONNECTED TOOLS</span></div>
+        <div class="feature-grid">
+          <a class="feature-link" href="{{ url_for('planner') }}"><span class="feature-icon" aria-hidden="true">◷</span><h3>Daily planner</h3><p>A routine shaped around today's AQI and your household.</p><span class="feature-arrow" aria-hidden="true">↗</span></a>
+          <a class="feature-link" href="{{ url_for('home_air') }}"><span class="feature-icon" aria-hidden="true">⌂</span><h3>Home air</h3><p>Simple room-by-room habits for smoke and dust days.</p><span class="feature-arrow" aria-hidden="true">↗</span></a>
+          <a class="feature-link feature-highlight" href="{{ url_for('impact') }}"><span class="feature-icon" aria-hidden="true">↗</span><h3>Impact simulator</h3><p>Change a routine and see the estimated monthly difference.</p><span class="feature-arrow" aria-hidden="true">↗</span></a>
+          <a class="feature-link" href="{{ url_for('community') }}"><span class="feature-icon" aria-hidden="true">◎</span><h3>Neighborhood board</h3><p>Share local alerts and build momentum with neighbors.</p><span class="feature-arrow" aria-hidden="true">↗</span></a>
+          <a class="feature-link" href="{{ url_for('assistant') }}"><span class="feature-icon" aria-hidden="true">✳</span><h3>Ask AeroGuard</h3><p>Get a clear answer to an everyday air-quality question.</p><span class="feature-arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if active_page == 'planner' %}
+      <section class="section-block" id="planner">
+        <div class="section-title-row"><div><p class="eyebrow">BUILT AROUND YOUR DAY</p><h2>Make a family plan</h2></div><span class="section-index">01 / PLAN</span></div>
+        <div class="planner-layout">
+          <form id="planner-form" class="planner-form">
+            <div class="form-row">
+              <label>Usual commute
+                <select id="commute-input" name="commute" required>
+                  <option value="Driving alone">Driving alone</option>
+                  <option value="Carpool">Carpool</option>
+                  <option value="Public transit">Public transit</option>
+                  <option value="Walking or cycling">Walking or cycling</option>
+                  <option value="Work from home">Work from home</option>
+                </select>
+              </label>
+              <label>Outdoor time
+                <select id="outdoor-input" name="outdoor_time" required>
+                  <option value="Early morning">Early morning</option>
+                  <option value="Midday">Midday</option>
+                  <option value="Late afternoon">Late afternoon</option>
+                  <option value="Evening">Evening</option>
+                  <option value="Flexible">Flexible</option>
+                </select>
+              </label>
+            </div>
+            <fieldset class="household-fieldset">
+              <legend>Who should we keep in mind?</legend>
+              <div class="check-options">
+                <label class="check-option"><input type="checkbox" name="household" value="Children"><span>Children</span></label>
+                <label class="check-option"><input type="checkbox" name="household" value="Older adults"><span>Older adults</span></label>
+                <label class="check-option"><input type="checkbox" name="household" value="Asthma or respiratory condition"><span>Respiratory condition</span></label>
+                <label class="check-option"><input type="checkbox" name="household" value="Outdoor workers"><span>Outdoor workers</span></label>
+              </div>
+            </fieldset>
+            <button class="primary-button" type="submit"><span aria-hidden="true">✳</span> Build today's plan</button>
+          </form>
+          <div id="plan-result" class="plan-result" aria-live="polite">
+            <div class="result-placeholder"><span class="placeholder-icon" aria-hidden="true">↗</span><p>Your practical daily plan will appear here.</p><small>Start with a location above, then tell us a little about your day.</small></div>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if active_page == 'home-air' %}
+      <section class="section-block" id="home-air">
+        <div class="section-title-row"><div><p class="eyebrow">A BREATHING SPACE AT HOME</p><h2>Simple indoor air habits</h2></div><span class="section-index">02 / HOME</span></div>
+        <div class="tips-grid">
+          <article class="tip-item"><span class="tip-number">01</span><div><h3>Time your fresh air</h3><p>Ventilate when outdoor air is cleaner and local smoke or traffic is lower. Keep windows shut during nearby pollution peaks.</p></div><span class="tip-symbol" aria-hidden="true">↔</span></article>
+          <article class="tip-item"><span class="tip-number">02</span><div><h3>Keep dust from lifting</h3><p>Use a damp cloth and wet-mop instead of dry dusting or sweeping, which can stir particles back into the room.</p></div><span class="tip-symbol" aria-hidden="true">⌂</span></article>
+          <article class="tip-item"><span class="tip-number">03</span><div><h3>Clear the cooking plume</h3><p>Use an exhaust fan that vents outdoors while cooking. If you have no fan, open a window when outdoor air allows.</p></div><span class="tip-symbol" aria-hidden="true">⌁</span></article>
+          <article class="tip-item"><span class="tip-number">04</span><div><h3>Make one cleaner corner</h3><p>Keep a room dust-light, avoid indoor smoking or incense, and consider a correctly sized HEPA purifier if one is within reach.</p></div><span class="tip-symbol" aria-hidden="true">✳</span></article>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if active_page == 'impact' %}
+      <section class="section-block choices-block" id="choices">
+        <div class="section-title-row"><div><p class="eyebrow">YOUR CHOICES, MADE VISIBLE</p><h2>Try a different route</h2></div><span class="section-index">WHAT IF?</span></div>
+        <div class="simulator-layout">
+          <form id="impact-form" class="simulator-controls">
+            <div class="simulator-control"><div class="range-heading"><label for="commute-distance">One-way commute distance</label><output id="distance-output" for="commute-distance">12 km</output></div><input id="commute-distance" type="range" min="1" max="60" value="12" step="1"></div>
+            <div class="simulator-control"><div class="range-heading"><label for="carpool-days">Carpool days each week</label><output id="carpool-output" for="carpool-days">3 days</output></div><input id="carpool-days" type="range" min="0" max="5" value="3" step="1"></div>
+            <label class="simulator-toggle"><input id="transit-toggle" type="checkbox"><span class="toggle-track" aria-hidden="true"></span><span><strong>Swap one more solo trip for transit</strong><small>Counts as one avoided round trip each week.</small></span></label>
+            <p class="simulator-note">This demo estimates avoided solo-car travel; it does not predict a change in measured neighborhood AQI.</p>
+          </form>
+          <div class="simulator-results" aria-live="polite">
+            <p class="eyebrow">ESTIMATED MONTHLY DIFFERENCE</p>
+            <div class="metric-grid">
+              <article class="metric-item"><span class="metric-label">CO₂ AVOIDED</span><strong id="impact-co2">0.0 <small>kg</small></strong><span>from fewer solo kilometres</span></article>
+              <article class="metric-item"><span class="metric-label">FUEL COST</span><strong id="impact-money">₹0 <small>saved</small></strong><span>illustrative fuel estimate</span></article>
+              <article class="metric-item"><span class="metric-label">TAILPIPE PM2.5</span><strong id="impact-pm25">0 <small>g</small></strong><span>emissions avoided, not ambient PM</span></article>
+            </div>
+            <button id="explain-impact" type="button" class="primary-button"><span aria-hidden="true">✳</span> Explain my impact</button>
+            <p id="impact-explanation" class="impact-explanation" aria-live="polite">Move the sliders to compare a routine that fits your week.</p>
+          </div>
+        </div>
+        <p class="assumption-note">Model assumptions for demonstration only: 0.18 kg CO₂/km, ₹8 fuel/km, and 0.015 g tailpipe PM2.5/km. Actual vehicles, fuel prices, routes, occupancy, and emissions vary; local concentration cannot be inferred from this estimate.</p>
+      </section>
+      <div class="next-step-band"><span class="next-step-mark" aria-hidden="true">◎</span><p><strong>Make it a neighborhood shift.</strong> See what others are trying and add your own local action.</p><a href="{{ url_for('community') }}">Open the board <span aria-hidden="true">→</span></a></div>
+      {% endif %}
+
+      {% if active_page == 'community' %}
+      <section class="section-block community-layout" id="community">
+        <div class="community-compose">
+          <p class="eyebrow">YOUR NEIGHBORHOOD</p><h2>Make the local picture clearer.</h2>
+          <p class="compose-copy">Post a short, practical observation or invite neighbors to take an action together.</p>
+          <form id="community-form">
+            <label>Neighborhood or city<input id="community-city" maxlength="100" placeholder="Set your city in the header" required></label>
+            <label>Display name <span class="optional-label">optional</span><input id="community-author" maxlength="40" placeholder="Neighbor"></label>
+            <fieldset class="post-type-fieldset"><legend>What are you sharing?</legend><div class="post-type-options">
+              <label><input type="radio" name="post-kind" value="alert" checked><span>Local alert</span></label>
+              <label><input type="radio" name="post-kind" value="pledge"><span>Community pledge</span></label>
+            </div></fieldset>
+            <label>Short message<textarea id="community-message" maxlength="280" rows="4" placeholder="Example: Dust near the school entrance this afternoon." required></textarea></label>
+            <div class="form-foot"><small><span id="message-count">0</span>/280 · Keep it kind; don't include personal information.</small><button class="primary-button" type="submit">Post to board <span aria-hidden="true">→</span></button></div>
+          </form>
+          <p id="community-status" class="chat-status" role="status"></p>
+        </div>
+        <div class="community-feed-wrap">
+          <div class="feed-heading"><div><p class="eyebrow">LOCAL SIGNALS</p><h2 id="feed-city-title">Community board</h2></div><button id="refresh-community" type="button" class="icon-button" aria-label="Refresh board" title="Refresh board">↻</button></div>
+          <div id="community-feed" class="community-feed" aria-live="polite"><div class="result-placeholder"><span class="placeholder-icon" aria-hidden="true">◎</span><p>Set a city to see local posts.</p></div></div>
+        </div>
+      </section>
+      <aside class="safety-note"><span aria-hidden="true">i</span><p>Community posts are resident-shared, not verified sensor reports. For urgent hazards, contact local authorities.</p></aside>
+      {% endif %}
+
+      {% if active_page == 'assistant' %}
+      <section class="section-block assistant-block" id="assistant">
+        <div class="section-title-row"><div><p class="eyebrow">A QUESTION FOR TODAY?</p><h2>Ask AeroGuard</h2></div><span class="section-index">04 / ASK</span></div>
+        <div class="chat-panel">
+          <div class="chat-intro"><span class="assistant-mark" aria-hidden="true">✳</span><div><strong>Here for the everyday questions.</strong><p>Ask about your routine, indoor air, or a reading. The assistant shares general information, not medical advice.</p></div></div>
+          <div id="chat-messages" class="chat-messages" aria-live="polite" aria-label="Conversation">
+            <div class="message assistant-message"><span>Try: “What can I do before my morning walk?”</span></div>
+          </div>
+          <form id="chat-form" class="chat-form">
+            <label class="visually-hidden" for="chat-input">Ask AeroGuard a question</label>
+            <input id="chat-input" name="message" maxlength="1000" placeholder="Ask a question about your day…" required>
+            <button type="submit" class="send-button" aria-label="Send question" title="Send question"><span aria-hidden="true">↑</span></button>
+          </form>
+          <p id="chat-status" class="chat-status" role="status"></p>
+        </div>
+      </section>
+      {% endif %}
+
+      <footer class="page-footer"><span>© AeroGuard AI · Thoughtful air, everyday</span><span>Not a substitute for professional medical advice.</span></footer>
+    </main>
+  </div>
+</body>
+</html>
